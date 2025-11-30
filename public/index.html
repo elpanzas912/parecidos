@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Biometric Identity Matcher</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --accent: #7000ff;
+            --bg: #050505;
+            --card-bg: #111;
+            --text: #fff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(112, 0, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 242, 255, 0.1) 0%, transparent 20%);
+        }
+
+        h1 {
+            font-size: 3rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            background: linear-gradient(to right, #fff, #aaa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 3rem;
+            text-align: center;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.1);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            align-items: center;
+        }
+
+        /* UPLOAD SECTION */
+        .upload-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .scan-frame {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            border-radius: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.02);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(0, 242, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .scan-frame.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 50px rgba(0, 242, 255, 0.2);
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--primary);
+            box-shadow: 0 0 20px var(--primary);
+            animation: scan 2s linear infinite;
+            display: none;
+            z-index: 10;
+        }
+
+        .user-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .placeholder-icon {
+            font-size: 3rem;
+            opacity: 0.3;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 16px;
+            border-radius: 12px;
+            border: none;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--text);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary);
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* RESULTS GRID */
+        #result {
+            width: 100%;
+            display: none;
+            animation: fadeUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .grid-title {
+            text-align: center;
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .match-card {
+            position: relative;
+            height: 450px;
+            border-radius: 24px;
+            overflow: hidden;
+            background: #000;
+            cursor: pointer;
+            transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .match-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            z-index: 2;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .match-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.8;
+            transition: opacity 0.4s;
+        }
+
+        .match-card:hover .match-img {
+            opacity: 1;
+        }
+
+        .card-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 30px;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .match-percent {
+            font-size: 3.5rem;
+            font-weight: 900;
+            line-height: 1;
+            background: linear-gradient(to right, var(--primary), #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .match-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .match-name {
+            font-size: 1.5rem;
+            font-weight: 500;
+        }
+
+        /* UTILS */
+        input[type="file"] {
+            display: none;
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0;
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            90% {
+                opacity: 1;
+            }
+
+            100% {
+                top: 100%;
+                opacity: 0;
+            }
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Loader */
+        .loader {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s infinite linear;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Biometric Identity System</h1>
+
+    <div class="container">
+
+        <div class="upload-section">
+            <div class="scan-frame" id="scanFrame">
+                <div class="scan-line" id="scanLine"></div>
+                <span class="placeholder-icon">👤</span>
+                <img id="previewImg" class="user-img">
+            </div>
+
+            <div class="controls">
+                <label for="fileInput" class="btn btn-secondary"
+                    style="text-align:center; display:flex; align-items:center; justify-content:center;">
+                    Upload Photo
+                </label>
+                <input type="file" id="fileInput" accept="image/*">
+
+                <button id="analyzeBtn" class="btn btn-primary" disabled>
+                    Start Scan
+                </button>
+            </div>
+            <div class="loader" id="loader"></div>
+        </div>
+
+        <div id="result">
+            <div class="grid-title">Top 3 Matches Found</div>
+            <div class="result-grid" id="resultsGrid">
+                <!-- Cards injected here -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const previewImg = document.getElementById('previewImg');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loader = document.getElementById('loader');
+        const resultDiv = document.getElementById('result');
+        const resultsGrid = document.getElementById('resultsGrid');
+        const scanFrame = document.getElementById('scanFrame');
+        const scanLine = document.getElementById('scanLine');
+        const placeholder = document.querySelector('.placeholder-icon');
+
+        let currentFile = null;
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                currentFile = e.target.files[0];
+                const url = URL.createObjectURL(currentFile);
+
+                previewImg.src = url;
+                previewImg.style.display = 'block';
+                placeholder.style.display = 'none';
+                scanFrame.classList.add('active');
+
+                analyzeBtn.disabled = false;
+                resultDiv.style.display = 'none';
+            }
+        });
+
+        analyzeBtn.addEventListener('click', async () => {
+            if (!currentFile) return;
+
+            // UI States
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerText = "Scanning...";
+            loader.style.display = 'block';
+            scanLine.style.display = 'block'; // Start scan animation
+            resultDiv.style.display = 'none';
+            resultsGrid.innerHTML = '';
+
+            const formData = new FormData();
+            formData.append('photo', currentFile);
+
+            try {
+                const res = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await res.json();
+
+                if (data.error) throw new Error(data.error);
+
+                // Render Cards
+                data.forEach(match => {
+                    const card = document.createElement('div');
+                    card.className = 'match-card';
+                    card.innerHTML = `
+                        <img src="${match.imageUrl}" class="match-img">
+                        <div class="card-overlay">
+                            <div class="match-label">Match Confidence</div>
+                            <div class="match-percent">${match.percentage}%</div>
+                            <div class="match-name">${match.celebrity}</div>
+                        </div>
+                    `;
+                    resultsGrid.appendChild(card);
+                });
+
+                // Show Results
+                resultDiv.style.display = 'block';
+                analyzeBtn.innerText = "Scan Again";
+                analyzeBtn.disabled = false;
+
+            } catch (err) {
+                alert("Error: " + err.message);
+                analyzeBtn.innerText = "Start Scan";
+                analyzeBtn.disabled = false;
+            } finally {
+                loader.style.display = 'none';
+                scanLine.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+
+</html>
